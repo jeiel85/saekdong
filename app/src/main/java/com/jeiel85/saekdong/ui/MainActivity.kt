@@ -272,9 +272,10 @@ private fun Play(piling: Piling, sound: Sound, soundOn: Boolean, setSound: () ->
                 if (version >= 0 && piling.full) "빈 자리가 없어요. 전구를 누르면 가장 높은 더미를 치워요"
                 else if (floor.number < 3) "방석 더미를 끌어다 놓아요. 같은 빛깔 ${Floor.FULL}장이 모이면 걷어 가요" else "",
                 Modifier.weight(1f).padding(start = 4.dp), color = room.ink, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Tool(Icons.AutoMirrored.Outlined.Undo, "하나 되돌리기", room.ink) { if (piling.undo()) { catchUp(); puffs.clear(); picked = -1; version++; save(piling.log); sound.tok(.18f) } }
+            // While a pile is in the hand the buttons wait: the floor does not change under it.
+            Tool(Icons.AutoMirrored.Outlined.Undo, "하나 되돌리기", room.ink) { if (dragged < 0 && piling.undo()) { catchUp(); puffs.clear(); picked = -1; version++; save(piling.log); sound.tok(.18f) } }
             Tool(Icons.Outlined.Lightbulb, "하나 놓아 주기", room.ink) {
-                val h = piling.hint()
+                val h = if (dragged < 0) piling.hint() else return@Tool
                 if (h != null) put(h.first, h.second) else piling.clear()?.let { place -> catchUp(); puffs += Puff(mat.at(place), -1, 0f); picked = -1; version++; save(piling.log); sound.tok(.2f) }
             }
         }

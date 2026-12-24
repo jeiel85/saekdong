@@ -39,6 +39,16 @@ def check(ok, what, seconds=6):
         ok = good
     print("ok" if ok else "FAILED", what, flush=True)
     if not ok: shot("failed"); raise SystemExit(what)
+def wait(f, seconds=4):
+    """What f gives, asked again for a few seconds while it gives nothing: the save and the screen reader's tree both lag a little behind a touch."""
+    end = time.time() + seconds; v = f()
+    while not v and time.time() < end: time.sleep(.5); v = f()
+    return v
+def press(p, done, what, seconds=8):
+    """Taps p and waits for done. The emulator now and then loses a tap while the game is still warming up: it is then tapped once more, and that is said."""
+    tap(p)
+    if not wait(done, seconds): print("a second tap for:", what, flush=True); tap(p)
+    check(done, what, seconds)
 BULB = "하나 놓아 주기"; W = 1080; bar, gap = 60 * D, 20 * D; top, low = 128, 63
 def measure(xml):
     """Where things are is taken from the game's own screen: the bars of the emulator are not always there, and then everything lies a little lower."""
@@ -89,17 +99,19 @@ check(rested(places), "no two piles beside each other show the same colour")
 c = places[0][2] / 1.4
 alone = [p for p in places if not places[p][1] and all(not places[q][1] for q in places if beside(places, p, q))]
 # A tap on a waiting pile chooses it; a tap on a place then sets it down there.
-tap(waiting[0][0]); check(lambda: "고름" in screen(), "a tap on a waiting pile chose it")
-spot = alone[0]; tap(places[spot][0])
-check(lambda: steps() == [f"0@{spot}"], f"a tap on place {spot + 1} set it down there")
-now, left = floor(); check(now[spot][1] == waiting[0][1] and 0 not in left, "and the place tells of the pile that came")
-tap(again); check(lambda: steps() == [] and len(floor()[1]) == 3, "the button took it back")
+press(waiting[0][0], lambda: "고름" in screen(), "a tap on a waiting pile chose it")
+spot = alone[0]
+press(places[spot][0], lambda: steps() == [f"0@{spot}"], f"a tap on place {spot + 1} set it down there")
+def came(): now, left = floor(); return now[spot][1] == waiting[0][1] and 0 not in left
+check(came, "and the place tells of the pile that came")
+press(again, lambda: steps() == [], "the button took it back")
+check(lambda: len(floor()[1]) == 3, "and three piles wait again")
 # A pile dragged onto the floor lies down on the free place under it: it is held a little above the finger.
 spot = alone[-1]; x, y = places[spot][0]
 drag(waiting[1][0], (x, y + 1.2 * c), 700)
 check(lambda: steps() == [f"1@{spot}"], f"a pile dragged to place {spot + 1} lies there")
-drag(floor()[1][0][0], (W / 2, top + 20 * D), 500); check(steps() == [f"1@{spot}"], "a pile let go beside the floor went back")
-start(); check(steps() == [f"1@{spot}"] and len(floor()[1]) == 2, "the floor is as it was after a restart")
+drag(wait(lambda: floor()[1].get(0))[0], (W / 2, top + 20 * D), 500); time.sleep(1); check(steps() == [f"1@{spot}"], "a pile let go beside the floor went back")
+start(); check(lambda: steps() == [f"1@{spot}"] and len(floor()[1]) == 2, "the floor is as it was after a restart")
 # Eight piles by touch, each beside its own colour where that can be: the cushions gather, none is lost, and the floor comes to rest every time.
 met = 0
 for turn in range(8):
@@ -111,13 +123,17 @@ for turn in range(8):
     def meets(s, p): return any(beside(places, p, q) and shows(places, q) == waiting[s][1][0][0] for q in places)
     slot, spot = next(((s, p) for s in sorted(waiting) for p in free if meets(s, p)), (min(waiting), free[0]))
     size = sum(n for _, n in waiting[slot][1]); met += meets(slot, spot)
-    tap(waiting[slot][0]); tap(places[spot][0])
-    check(lambda: steps()[-1:] == [f"{slot}@{spot}"], f"pile {slot + 1} went to place {spot + 1}")
-    time.sleep(1.5); xml = screen()
-    if "다음 마루로" in xml or "번 자리" not in xml: break
-    places, _ = floor(xml); got = carried(xml)[0]
-    if got < goal: check(count(places) + got == before + size, f"none of its {size} cushions was lost ({count(places)} lie, {got} were carried off)")
-    check(rested(places), "and no two piles beside each other show the same colour")
+    press(waiting[slot][0], lambda: f'{slot + 1}번째 방석 더미, ' in screen() and "고름" in screen(), f"pile {slot + 1} was chosen")
+    press(places[spot][0], lambda: steps()[-1:] == [f"{slot}@{spot}"], f"pile {slot + 1} went to place {spot + 1}")
+    # What the floor tells is read until it has caught up with the move: nothing lost, and at rest.
+    def kept():
+        xml = screen()
+        if "다음 마루로" in xml or "번 자리" not in xml: return "done"
+        now = floor(xml)[0]; got = carried(xml)[0]
+        return (got >= goal or count(now) + got == before + size) and rested(now)
+    how = wait(kept, 8)
+    if how == "done": break
+    check(bool(how), f"none of its {size} cushions was lost, and no two piles beside each other show the same colour")
     if turn == 4: shot("2-piled")
 check(met > 0, f"{met} piles were set down beside their own colour")
 for _ in range(60):
