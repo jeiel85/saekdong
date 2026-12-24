@@ -104,8 +104,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }
 
-private val WORDS = listOf("같은 빛깔끼리 모이면 마음도 가지런해져요.", "자리가 없으면 치워 드릴게요.", "한 장씩 쌓다 보면 어느새 가득이에요.", "서두르지 않아도 다 모여요.", "고운 빛깔이 한자리에 모였어요.")
-
 private class Fly(var at: Offset, val speed: Offset, var life: Float, val size: Float, val beat: Float)
 private class Puff(val at: Offset, val colour: Int, var age: Float)
 
@@ -282,7 +280,7 @@ private fun Play(piling: Piling, sound: Sound, soundOn: Boolean, setSound: () ->
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("방석 ${floor.goal}장을\n가지런히 걷었어요", color = room.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-                Text(WORDS[floor.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = room.ink, fontSize = 16.sp)
+                Spacer(Modifier.height(20.dp))
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(room.ink, room.ground)) { Text("다음 마루로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }
