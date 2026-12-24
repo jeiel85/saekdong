@@ -161,4 +161,4 @@ crashes = adb("logcat", "-b", "crash", "-d"); (OUT / "crashes.txt").write_text(c
 check(f"Process: {PKG}" not in crashes and f">>> {PKG} <<<" not in crashes, "the game never crashed"); print(adb("logcat", "-d", "-s", "Saekdong:W")[-300:])
 sh("input keyevent 3"); time.sleep(1)  # home first: what the monkey left open is not in the way of the next start
 adb("install", "-r", RELEASE); sh("am start -n com.jeiel85.saekdong/.ui.MainActivity")
-check(lambda: "com.jeiel85.saekdong/" in sh("dumpsys activity activities | grep topResumed"), "the shrunk release build runs", 30); time.sleep(3); shot("5-release")
+check(lambda: "com.jeiel85.saekdong/" in sh("dumpsys activity activities | grep topResumed || true"), "the shrunk release build runs", 30); time.sleep(3); shot("5-release")
